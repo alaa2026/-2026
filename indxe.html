@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مشغل علاء البصراوي - 2026</title>
+  <link rel="preconnect" href="https://www.youtube.com">
+  <link rel="preconnect" href="https://s.ytimg.com">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #0f0a1f;
+      color: #fff;
+      text-align: center;
+      font-family: sans-serif;
+      margin: 0;
+      padding: 15px;
+    }
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .header-box {
+      margin-bottom: 12px;
+    }
+    .header-box h2 {
+      margin: 0 0 8px 0;
+      font-size: 20px;
+      color: #fff;
+    }
+    .notice {
+      background: #1e1538;
+      border: 1px solid #5b21b6;
+      color: #e9d5ff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    #songTitle {
+      background: #271a4a;
+      color: #f3e8ff;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      min-height: 20px;
+    }
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #000;
+    }
+    .video-wrapper iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    /* الطبقة الشفافة: تبدأ مخفية حتى يضغط المستخدم على البلاي الأحمر بالبداية */
+    .video-shield {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      background: transparent;
+    }
+    #timerNote {
+      margin: 12px 0;
+      font-size: 14px;
+      color: #c4b5fd;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    button {
+      background: #5b21b6;
+      color: #fff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      flex: 1 1 auto;
+      min-width: 75px;
+      max-width: 145px;
+    }
+    button:disabled {
+      background: #2e2055;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header-box">
+      <h2>قائمة تشغيل أغاني علاء البصراوي لعام 2026</h2>
+      <div class="notice">
+        ملاحظة: أزرار التنقل لا تعمل إلا بعد مرور 45 ثانية، من فضلك أكمل المشاهدة وانتقل.
+      </div>
+    </div>
+
+    <div id="songTitle">جاري تحميل الأغنية...</div>
+
+    <div class="video-wrapper" id="videoContainer">
+      <div id="player"></div>
+      <div class="video-shield" id="shield"></div>
+    </div>
+
+    <div id="timerNote">اضغط على تشغيل الفيديو لبدء العداد (45 ثانية)</div>
+
+    <div class="controls">
+      <button id="prevBtn" onclick="goPrev()" disabled>⏮ السابق</button>
+      <button id="playBtn" onclick="player.playVideo()" disabled>▶ تشغيل</button>
+      <button id="pauseBtn" onclick="player.pauseVideo()" disabled>⏸ إيقاف</button>
+      <button id="nextBtn" onclick="goNext()" disabled>⏭ التالي</button>
+      <button id="fullBtn" onclick="toggleFullscreen()" disabled>⛶ ملء الشاشة</button>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    var player;
+    var timerInterval;
+    var requiredSeconds = 45;
+
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player', {
+        playerVars: {
+          listType: 'playlist',
+          list: 'PLPzi2O0nvbnE',
+          autoplay: 0,
+          rel: 0,
+          fs: 0,
+          controls: 0,
+          disablekb: 1,
+          modestbranding: 1
+        },
+        events: {
+          'onReady': function() {
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = false;
+            document.getElementById('fullBtn').disabled = false;
+            updateSongTitle();
+          },
+          'onStateChange': function(event) {
+            updateSongTitle();
+            if (event.data === YT.PlayerState.PLAYING) {
+              startTimerCheck();
+            } else if (event.data === YT.PlayerState.ENDED) {
+              // انتقال تلقائي للأغنية التالية عند انتهاء الحالية
+              lockNavButtons();
+              showShield();
+              player.nextVideo();
+            }
+          },
+          'onError': function(e) {
+            console.log('خطأ في المشغل:', e.data);
+          }
+        }
+      });
+    }
+
+    function updateSongTitle() {
+      if (player && typeof player.getVideoData === 'function') {
+        var data = player.getVideoData();
+        if (data && data.title) {
+          document.getElementById('songTitle').textContent = '🎵 ' + data.title;
+        }
+      }
+    }
+
+    function showShield() {
+      document.getElementById('shield').style.display = 'block';
+      var iframe = document.getElementById('player');
+      if (iframe) iframe.style.pointerEvents = 'none';
+    }
+
+    function hideShield() {
+      document.getElementById('shield').style.display = 'none';
+      var iframe = document.getElementById('player');
+      if (iframe) iframe.style.pointerEvents = 'auto';
+    }
+
+    function lockNavButtons() {
+      document.getElementById('prevBtn').disabled = true;
+      document.getElementById('nextBtn').disabled = true;
+    }
+
+    function unlockNavButtons() {
+      document.getElementById('prevBtn').disabled = false;
+      document.getElementById('nextBtn').disabled = false;
+    }
+
+    function startTimerCheck() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(function() {
+        if (!player || typeof player.getCurrentTime !== 'function') return;
+
+        var current = Math.floor(player.getCurrentTime());
+        var remaining = requiredSeconds - current;
+
+        if (remaining <= 0) {
+          // انتهى العداد: نفتح أزرار التنقل ونخفي الطبقة الشفافة حتى يتحكم براحته
+          unlockNavButtons();
+          hideShield();
+          document.getElementById('timerNote').textContent = 'يمكنك الآن الانتقال للفيديو التالي أو السابق والتحكم براحتك ✅';
+          clearInterval(timerInterval);
+        } else {
+          // العداد شغال: نقفل أزرار التنقل ونظهر الطبقة الشفافة لمنع لمس اليوتيوب
+          lockNavButtons();
+          showShield();
+          document.getElementById('timerNote').textContent = 'يفتح التنقل والتحكم بعد ' + remaining + ' ثانية';
+        }
+      }, 1000);
+    }
+
+    function goNext() {
+      if (player && player.getCurrentTime() >= requiredSeconds) {
+        lockNavButtons();
+        showShield();
+        player.nextVideo();
+      }
+    }
+
+    function goPrev() {
+      if (player && player.getCurrentTime() >= requiredSeconds) {
+        lockNavButtons();
+        showShield();
+        player.previousVideo();
+      }
+    }
+
+    function toggleFullscreen() {
+      var elem = document.getElementById('videoContainer');
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        var requestFs = elem.requestFullscreen || elem.webkitRequestFullscreen;
+        if (requestFs) {
+          var promise = requestFs.call(elem);
+          if (promise && typeof promise.then === 'function') {
+            promise.then(function() {
+              lockLandscape();
+            }).catch(function(err) {
+              console.log('تعذر تفعيل ملء الشاشة:', err);
+            });
+          } else {
+            lockLandscape();
+          }
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+        if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+          screen.orientation.unlock();
+        }
+      }
+    }
+
+    function lockLandscape() {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        screen.orientation.lock('landscape').catch(function(err) {
+          console.log('المتصفح لا يدعم التدوير الأفقي التلقائي:', err);
+        });
+      }
+    }
+  </script>
+
+</body>
+</html>
